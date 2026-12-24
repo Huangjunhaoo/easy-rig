@@ -1,0 +1,38 @@
+{
+  "checks": 8,
+  "failures": [],
+  "results": [
+    {
+      "name": "repeated complete parameter enumeration retains IDs and updates both controls",
+      "pass": true
+    },
+    {
+      "name": "partial enumeration does not arm controls",
+      "pass": true
+    },
+    {
+      "name": "actual circular data, one-sample first span, still estimates A2",
+      "pass": true
+    },
+    {
+      "name": "stopped record phase expires the visible pitch",
+      "pass": true
+    },
+    {
+      "name": "new record phase resumes after DSP restart",
+      "pass": true
+    },
+    {
+      "name": "James Taylor flat E2 remains E2 across standard semitone boundary",
+      "pass": true
+    },
+    {
+      "name": "all compensated targets and note boundaries agree with independent frequency search",
+      "pass": true
+    },
+    {
+      "name": "invalid control/phase inputs do not poison state",
+      "pass": true
+    }
+  ]
+}

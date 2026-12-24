@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/jatinchowdhury18/AnalogTapeModel",
+  "commit": "604372e4ffd9690c3e283362e4598cb43edbb475",
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "path": "Plugin/Source/Processors/Degrade/DegradeNoise.h",
+      "sha256": "44b4a159cada61ed096d168fe0a4517ee3c52d93542c6b15cdc2510e7484aee5"
+    },
+    {
+      "path": "Plugin/Source/Processors/Degrade/DegradeFilter.h",
+      "sha256": "fb895cdea5341ea9bb702c4321b7f2b49010266e388dbb76736e3ef2f76f0db5"
+    },
+    {
+      "path": "Plugin/Source/Processors/Degrade/DegradeProcessor.cpp",
+      "sha256": "5df8d73af92fccc967b0b7f467753e13f50bf6fbdb83e2fff63da5616f820bef"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "plugin_tag": "v0.8.1",
+  "plugin_commit": "635c4ad3a88d4542fcecdc7b82707f68af49b126",
+  "core_repository": "https://github.com/sdatkinson/NeuralAmpModelerCore.git",
+  "core_tag": "v0.6.1",
+  "core_commit": "91d7a1391d01f7081c055560393658828ba825ce",
+  "previous_core_commit": "d3189ed482ded880c128bf312941266c4fa5ceec",
+  "eigen_commit": "bc3b39870ecb690a623a3f49149a358b95c5781d",
+  "audiodsptools_commit": "0827c6c2fc0deced568536142ea86f189e0b98a1",
+  "precision": "NAM_SAMPLE_FLOAT",
+  "defines": [
+    "NAM_ENABLE_A2_FAST"
+  ],
+  "core_patches": [
+    "NAM/wavenet/slimmable.cpp",
+    "NAM/wavenet/slimmable.h"
+  ],
+  "production_src_changed": true,
+  "installed": false,
+  "ecamp_version": "0.2.31"
+}

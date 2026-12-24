@@ -1,0 +1,22 @@
+{
+  "version": "0.7.0",
+  "architecture": "Linear",
+  "sample_rate": 48000,
+  "metadata": {
+    "name": "ECAmp Studio Clean"
+  },
+  "config": {
+    "receptive_field": 5,
+    "bias": false,
+    "implementation": "auto",
+    "in_channels": 1,
+    "out_channels": 1
+  },
+  "weights": [
+    1.032,
+    0.264,
+    -0.078,
+    -0.042,
+    -0.018
+  ]
+}

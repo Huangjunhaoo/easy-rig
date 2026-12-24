@@ -1,0 +1,494 @@
+{
+  "fatal": null,
+  "checks": 36,
+  "failures": [],
+  "results": [
+    {
+      "name": "enumerated ECAmp",
+      "pass": true,
+      "actual": [
+        "Tuner mute",
+        "Reverb",
+        "Bass",
+        "ToneStack",
+        "IRToggle",
+        "Slim",
+        "Input",
+        "CalibrateInput",
+        "InputCalibrationLevel",
+        "OutputMode",
+        "NoiseGateActive",
+        "Middle",
+        "Output",
+        "Treble",
+        "Threshold",
+        "Offset",
+        "Noise",
+        "Noise Attack",
+        "Noise Texture",
+        "Noise Tone",
+        "Noise Release",
+        "Whisper",
+        "Attack Decay Blend",
+        "Attack Decay Decay",
+        "Attack Decay Sensitivity",
+        "Attack Decay Attack",
+        "Attack Decay Volume",
+        "Swell"
+      ]
+    },
+    {
+      "name": "audio peak",
+      "pass": true,
+      "actual": 0.09654096513986588
+    },
+    {
+      "name": "tuner A2",
+      "pass": true,
+      "actual": 110.00451964917413
+    },
+    {
+      "name": "initial Swell",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "initial Noise",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "initial Whisper",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "ECRig to AU Swell",
+      "pass": true,
+      "actual": {
+        "control": 1,
+        "au": 1,
+        "panel": 1,
+        "goal": 1
+      }
+    },
+    {
+      "name": "ECRig to AU Noise",
+      "pass": true,
+      "actual": {
+        "control": 2.53,
+        "au": 0.25300002098083496,
+        "panel": 2.53,
+        "goal": 2.53
+      }
+    },
+    {
+      "name": "ECRig to AU Whisper",
+      "pass": true,
+      "actual": {
+        "control": 6.85,
+        "au": 0.6850000619888306,
+        "panel": 6.85,
+        "goal": 6.85
+      }
+    },
+    {
+      "name": "AU to ECRig Swell",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "AU to ECRig Noise",
+      "pass": true,
+      "actual": {
+        "control": 7.33,
+        "au": 0.7330000400543213,
+        "panel": 7.33,
+        "goal": 7.33
+      }
+    },
+    {
+      "name": "AU to ECRig Whisper",
+      "pass": true,
+      "actual": {
+        "control": 1.12,
+        "au": 0.1120000034570694,
+        "panel": 1.12,
+        "goal": 1.12
+      }
+    },
+    {
+      "name": "maximum Swell",
+      "pass": true,
+      "actual": {
+        "control": 1,
+        "au": 1,
+        "panel": 1,
+        "goal": 1
+      }
+    },
+    {
+      "name": "maximum Noise",
+      "pass": true,
+      "actual": {
+        "control": 10,
+        "au": 1,
+        "panel": 10,
+        "goal": 10
+      }
+    },
+    {
+      "name": "maximum Whisper",
+      "pass": true,
+      "actual": {
+        "control": 10,
+        "au": 1,
+        "panel": 10,
+        "goal": 10
+      }
+    },
+    {
+      "name": "repeat parameter list Swell",
+      "pass": true,
+      "actual": {
+        "control": 1,
+        "au": 1,
+        "panel": 1,
+        "goal": 1
+      }
+    },
+    {
+      "name": "repeat parameter list Noise",
+      "pass": true,
+      "actual": {
+        "control": 10,
+        "au": 1,
+        "panel": 10,
+        "goal": 10
+      }
+    },
+    {
+      "name": "repeat parameter list Whisper",
+      "pass": true,
+      "actual": {
+        "control": 10,
+        "au": 1,
+        "panel": 10,
+        "goal": 10
+      }
+    },
+    {
+      "name": "zero Swell",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "zero Noise",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "zero Whisper",
+      "pass": true,
+      "actual": {
+        "control": 0,
+        "au": 0,
+        "panel": 0,
+        "goal": 0
+      }
+    },
+    {
+      "name": "Tune / Mute",
+      "pass": true,
+      "actual": 1
+    },
+    {
+      "name": "unmute",
+      "pass": true,
+      "actual": 0
+    },
+    {
+      "name": "AU to wrapper",
+      "pass": true,
+      "actual": {
+        "control": [
+          0,
+          3.13,
+          1.45
+        ],
+        "au": [
+          0,
+          0.31300002336502075,
+          0.14500001072883606
+        ],
+        "display": [
+          0,
+          3.13,
+          1.45
+        ],
+        "ready": true
+      }
+    },
+    {
+      "name": "silent controls restore + 1.25 s",
+      "pass": true,
+      "actual": {
+        "control": [
+          0,
+          3.13,
+          1.4500000000000002
+        ],
+        "au": [
+          0,
+          0.31300002336502075,
+          0.14500001072883606
+        ],
+        "display": [
+          0,
+          3.13,
+          1.45
+        ],
+        "ready": true
+      }
+    },
+    {
+      "name": "after re-enumeration",
+      "pass": true,
+      "actual": {
+        "control": [
+          0,
+          3.13,
+          1.4500000000000002
+        ],
+        "au": [
+          0,
+          0.31300002336502075,
+          0.14500001072883606
+        ],
+        "display": [
+          0,
+          3.13,
+          1.45
+        ],
+        "ready": true
+      }
+    },
+    {
+      "name": "pitch 82.406889",
+      "pass": true,
+      "actual": {
+        "hz": 82.40793270941002,
+        "centsError": 0.021926489975005386,
+        "displayCents": 2.3219216954989053,
+        "note": "E2",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 110",
+      "pass": true,
+      "actual": {
+        "hz": 110.00435012126178,
+        "centsError": 0.06846299214333246,
+        "displayCents": 0.06846299214333246,
+        "note": "A2",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 329.627557",
+      "pass": true,
+      "actual": {
+        "hz": 329.6956107580434,
+        "centsError": 0.35738766441576797,
+        "displayCents": 2.657388122031101,
+        "note": "E4",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 659.255114",
+      "pass": true,
+      "actual": {
+        "hz": 659.2382262704721,
+        "centsError": -0.04434851732490958,
+        "displayCents": -0.04434805970954136,
+        "note": "E5",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 880",
+      "pass": true,
+      "actual": {
+        "hz": 880.0346964368134,
+        "centsError": 0.06825735074680846,
+        "displayCents": 0.06825735074680846,
+        "note": "A5",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 987.766603",
+      "pass": true,
+      "actual": {
+        "hz": 987.7367249539574,
+        "centsError": -0.052367302955883946,
+        "displayCents": -0.05236644808528431,
+        "note": "B5",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 1174.659072",
+      "pass": true,
+      "actual": {
+        "hz": 1174.6484893550032,
+        "centsError": -0.015596966228757624,
+        "displayCents": -0.015596479323788184,
+        "note": "D6",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 1318.510228",
+      "pass": true,
+      "actual": {
+        "hz": 1318.3914596306474,
+        "centsError": -0.1559526061050828,
+        "displayCents": -0.15595214848981576,
+        "note": "E6",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "pitch 110",
+      "pass": true,
+      "actual": {
+        "hz": 110.00431903942358,
+        "centsError": 0.06797383017710099,
+        "displayCents": 0.06797383017710099,
+        "note": "A2",
+        "sr": 48000
+      }
+    },
+    {
+      "name": "end",
+      "pass": true,
+      "actual": {
+        "control": [
+          0,
+          0,
+          0
+        ],
+        "au": [
+          0,
+          0,
+          0
+        ],
+        "display": [
+          0,
+          0,
+          0
+        ],
+        "ready": true
+      }
+    }
+  ],
+  "final": {
+    "fx": {
+      "swell": 0,
+      "noise": 0,
+      "whisper": 0
+    },
+    "ready": true,
+    "armed": true,
+    "preset": 1,
+    "mute": 0,
+    "hz": 110.00431903942358,
+    "cents": 0.06797383017710099,
+    "note": "A2",
+    "valid": true,
+    "ids": {
+      "offset": 16,
+      "mute": 1,
+      "noise": 17,
+      "whisper": 22,
+      "swell": 28
+    },
+    "parameter_names": [
+      "Tuner mute",
+      "Reverb",
+      "Bass",
+      "ToneStack",
+      "IRToggle",
+      "Slim",
+      "Input",
+      "CalibrateInput",
+      "InputCalibrationLevel",
+      "OutputMode",
+      "NoiseGateActive",
+      "Middle",
+      "Output",
+      "Treble",
+      "Threshold",
+      "Offset",
+      "Noise",
+      "Noise Attack",
+      "Noise Texture",
+      "Noise Tone",
+      "Noise Release",
+      "Whisper",
+      "Attack Decay Blend",
+      "Attack Decay Decay",
+      "Attack Decay Sensitivity",
+      "Attack Decay Attack",
+      "Attack Decay Volume",
+      "Swell"
+    ],
+    "analysis_rate": 48000,
+    "analysis_ms": 1,
+    "max_analysis_ms": 18,
+    "last_phase": 0.5786787224733848,
+    "analysis_samples": 8192,
+    "analysis_rms": 0.07088871715772409
+  },
+  "raw": {
+    "undefined": 0,
+    "Swell": 0,
+    "Noise": 0,
+    "Whisper": 0,
+    "Offset": 0.25,
+    "Tuner mute": 0
+  }
+}
