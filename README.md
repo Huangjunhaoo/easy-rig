@@ -1,12 +1,18 @@
-# ECRig 0.1.5 + ECAmp 0.2.31
+# ECRig 0.1.5 + ECAmp 0.2.32
 
-[下载 Mac 分享包](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.31/ECRig-0.1.5-ECAmp-0.2.31-macOS-arm64.zip) · [发布记录](https://github.com/Huangjunhaoo/easy-rig/releases/tag/v0.2.31) · [源码与构建文件](Source/)
-
-安装请下载上方的 Mac 分享包。安装程序、组件、出厂预设和校验清单在分享包中。GitHub 自动生成的源码压缩包用于编译。下文的安装步骤针对分享包。
+[下载 Mac 安装包](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.32/ECRig-0.1.5-ECAmp-0.2.32-macOS-arm64.zip) · [SHA-256](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.32/ECRig-0.1.5-ECAmp-0.2.32-macOS-arm64.zip.sha256) · [发布说明](https://github.com/Huangjunhaoo/easy-rig/releases/tag/v0.2.32)
 
 Apple Silicon · macOS 15.6 或更新 · AUv2 · NAM Core 0.6.1
 
+## 0.2.32 更新
+
+宿主重置时清除前一段演奏的尾音。从 AU 旁通切回效果时，旧声音不会重新出现。旁通干声按 AU 报告的延迟对齐，保留左右声道。启用 Swell 或音箱模型需要重采样时也会补偿。调音器、界面、参数、预设格式和 ECRig 0.1.5 保持原样。
+
+插件在后台多准备一套可立即切换的音频引擎，内存占用和初次加载时间会增加。若宿主连续快速重置，备用引擎尚未补齐时效果输出会短暂静音，旁通仍可放行干声。
+
 ## 安装
+
+请下载上方 Mac 安装包。GitHub 自动生成的源码归档用于构建，不含发布程序和完整安装资源。
 
 1. 解压完整分享包，退出 Live 和其他音频宿主。第一次使用可直接保留 Defaults 文件夹原样。
 2. 运行 Install.command。安装器会验证插件、设备和音色，备份被替换的文件。本包为本地签名，未经 Apple 公证。如果系统阻止运行，请核实来源和校验值，可按下表手动安装。
@@ -23,7 +29,7 @@ Apple Silicon · macOS 15.6 或更新 · AUv2 · NAM Core 0.6.1
 
 ## ECRig 和 MIDI 映射
 
-旧名 Easy Rig。面板尺寸 380 × 169。顶栏从左至右为 Noise 和 Whisper 两个 0–10 小旋钮、Swell 开关及 Open Amp。调音表恢复全宽。三个控件与 Open Amp 打开的 ECAmp 双向同步。本次更新在 AU 内。其他电脑也需要安装 0.2.31 才能使用新的默认音色查找功能。
+旧名 Easy Rig。面板尺寸 380 × 169。顶栏从左至右为 Noise 和 Whisper 两个 0–10 小旋钮、Swell 开关及 Open Amp。调音表恢复全宽。三个控件与 Open Amp 打开的 ECAmp 双向同步。本次修复位于 AU 内，其他电脑也需要更新 ECAmp 才能得到相同的旁通和重置行为。
 
 在 Live 中按 ⌘M，选中 Swell 并踩下踏板，然后分别选中 Noise 和 Whisper，转动所需的 MIDI 旋钮。再按 ⌘M 退出映射模式。控制器的 MIDI 输入需启用 Remote。没有预设固定 CC。请保存自己的 Live Set 以保留映射。打开旧工程时，保留其原有的 Easy Rig.amxd 或 ECAmp.amxd 文件。旧实例不会自动升级。
 
