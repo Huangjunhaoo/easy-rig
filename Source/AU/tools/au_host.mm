@@ -53,6 +53,7 @@ int main(int argc,char**argv){@autoreleasepool{
         if([name isEqualToString:@"Reverb"])id=candidate;
         if([name isEqualToString:@"Tuner mute"])muteID=candidate;
         fprintf(stderr,"PARAM_ID %s %u\n",name.UTF8String,unsigned(candidate));
+        fprintf(stderr,"PARAM_META %u %.9g %.9g %.9g %u\n",unsigned(candidate),pi.minValue,pi.maxValue,pi.defaultValue,unsigned(pi.flags));
         if(pi.cfNameString&&(pi.flags&kAudioUnitParameterFlag_CFNameRelease))CFRelease(pi.cfNameString);
     }
     AudioUnitParameterInfo info{};bytes=sizeof(info);need(AudioUnitGetProperty(au,kAudioUnitProperty_ParameterInfo,0,id,&info,&bytes),"parameter info");
@@ -148,11 +149,18 @@ int main(int argc,char**argv){@autoreleasepool{
     if(mode=="bypass"){UInt32 on=1;need(AudioUnitSetProperty(au,kAudioUnitProperty_BypassEffect,0,0,&on,sizeof(on)),"bypass");}
     Float64 latency=1,tail=0;bytes=sizeof(latency);
     need(AudioUnitGetProperty(au,kAudioUnitProperty_Latency,0,0,&latency,&bytes),"latency");truth(latency>=0&&latency<256,"reported resampler latency");
+    fprintf(stderr,"LATENCY_SAMPLES %.8f\n",latency*sr);
     bytes=sizeof(tail);need(AudioUnitGetProperty(au,kAudioUnitProperty_TailTime,0,0,&tail,&bytes),"tail");truth(tail>=8,"reported tail");
     std::vector<float> left(size_t(bs),0),right(size_t(bs),0),inter(size_t(bs*outputs),0);
     struct Out {UInt32 count;AudioBuffer b[2];};const size_t frames=src.data.size()/inputs;
     for(size_t pos=0;pos<frames;pos+=bs){
         src.pos=unsigned(pos);auto n=unsigned(std::min(size_t(bs),frames-pos));
+        if((mode=="toggle"||mode=="enter") && (pos==32768||pos==32768+720000)){
+            UInt32 on=pos==32768?1:0;
+            need(AudioUnitSetProperty(au,kAudioUnitProperty_BypassEffect,0,0,&on,sizeof(on)),"toggle");
+        }
+        if(mode=="resetnow"&&pos==32768)need(AudioUnitReset(au,0,0),"reset now");
+        if(mode=="resetwait"&&pos==32768){need(AudioUnitReset(au,0,0),"reset wait");[NSThread sleepForTimeInterval:.4];}
         if(mode=="automate")need(AudioUnitSetParameter(au,id,0,0,pos<frames/2?10.f*unit:0.f,0),"automate");
         if(mode=="reset"&&pos>=frames/2&&pos<size_t(frames/2+bs))need(AudioUnitReset(au,0,0),"reset");
         Out output{UInt32(outputs),{{1,n*4,left.data()},{1,n*4,right.data()}}};

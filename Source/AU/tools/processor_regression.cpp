@@ -14,7 +14,7 @@ void operator delete[](void* p)noexcept{::operator delete(p);}
 void need(bool v,const char* text){if(!v)throw std::runtime_error(text);}
 void fill(juce::AudioBuffer<float>& b,size_t pos,double rate){for(int c=0;c<2;++c)for(int i=0;i<b.getNumSamples();++i)b.setSample(c,i,float(.04*std::sin(2*3.141592653589793*110*double(pos+i)/rate)));}
 int main(int argc,char** argv){try{
-    need(argc==3,"args: rejection-list report");
+    need(argc==4,"args: rejection-list report alternate-model");
     juce::ScopedJuceInitialiser_GUI gui;
     EasyRigProcessor p,reference;
     p.prepareToPlay(48000,2048);reference.prepareToPlay(48000,2048);
@@ -37,7 +37,7 @@ int main(int argc,char** argv){try{
     }
     std::cout<<"PASS 10 failed model switches preserve exact current output and report error\n";
     const auto legacy=reference.selectedFile(true);
-    const auto a2=juce::File::getCurrentWorkingDirectory().getChildFile("../upstream/Core-v0.6.1/example_models/A2.nam");
+    const auto a2=juce::File(juce::String::fromUTF8(argv[3]));
     p.chooseFile(true,legacy);need(p.waitUntilReady(30000),"valid recovery");
     std::atomic<bool> running{true},finite{true};std::atomic<size_t> callbacks{0};
     std::thread worker([&]{juce::AudioBuffer<float> block(2,128);juce::MidiBuffer events;size_t frame=0;
@@ -55,7 +55,14 @@ int main(int argc,char** argv){try{
         juce::AudioBuffer<float> buffer(2,size);
         for(int n=0;n<20;++n){fill(buffer,n*size,rate);audio=true;p.processBlock(buffer,midi);audio=false;}
         p.releaseResources();p.prepareToPlay(rate,size);need(p.waitUntilReady(30000),"repeated enable");
-        p.reset();need(p.waitUntilReady(30000),"reset");++lifecycle;
+        for(int cycle=0;cycle<8;++cycle){
+            buffer.clear();
+            audio=true;p.reset();p.processBlock(buffer,midi);audio=false;
+            need(buffer.getMagnitude(0,buffer.getNumSamples())<1.e-8f,"old tail on rapid reset");
+            fill(buffer,0,rate);
+            audio=true;p.processBlockBypassed(buffer,midi);audio=false;
+        }
+        need(p.waitUntilReady(30000),"reset");++lifecycle;
     }
     need(allocs==0&&frees==0,"callback C++ allocation/deallocation");
     nlohmann::json result={{"status","PASS"},{"safe_rejections",errors},{"failed_switch_output_bit_exact",true},
