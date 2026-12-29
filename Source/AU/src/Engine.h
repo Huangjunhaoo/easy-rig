@@ -18,7 +18,7 @@ namespace rig {
 class Engine {
 public:
     static constexpr int chunk=256;
-    Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim=0,bool enableAttackDecay=false);
+    Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim=0,bool enableAttackDecay=false,bool standby=false);
     ~Engine();
     void process(const float* mono,float* left,float* right,int n,float reverb,const Controls& controls=Controls{})noexcept;
     void clearWhisperResponse() noexcept { if (whispers.active()) whispers.clear(); }

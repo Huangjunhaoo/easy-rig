@@ -25,6 +25,61 @@ auto makeAttackDecayParameter(const rig::AttackDecayParameter& spec) {
 }
 }
 
+// The loader constructs complete, prewarmed engines. The audio thread alone
+// owns the current engine and delay cursors. A release/acquire hand-off puts
+// the previous engine back on the loader for destruction and replenishment.
+struct EasyRigProcessor::EngineSet {
+    std::unique_ptr<rig::Engine> active, standby;
+    std::atomic<bool> spareReady{false};
+    unsigned refillDelay=0; // loader only
+    const float slim;
+    const bool swell;
+    std::vector<std::array<float,2>> dry;
+    size_t cursor=0, valid=0;
+    unsigned serial=0;
+    bool touched=false, pending=false, bypassed=false;
+
+    EngineSet(std::unique_ptr<rig::Engine> initial,float size,bool pedal)
+        :active(std::move(initial)),slim(size),swell(pedal),dry(size_t(active->latency)) {}
+
+    // Loader only. Use exactly the resolved assets of this instance.
+    void refill(){
+        if(spareReady.load(std::memory_order_acquire))return;
+        standby.reset();
+        auto clean=std::make_unique<rig::Engine>(active->activeNAM,active->activeIR,
+                                                 active->sampleRate,slim,swell,true);
+        if(clean->latency!=active->latency)throw std::runtime_error("Asset changed");
+        standby=std::move(clean);
+        spareReady.store(true,std::memory_order_release);
+    }
+
+    bool begin(unsigned epoch,bool bypass) noexcept {
+        const bool entering=bypass&&!bypassed;
+        // The AU wrapper also sends a reset on entering bypass. Keep the
+        // already-primed dry line only for this transition, never for a seek.
+        if(epoch!=serial && !(entering && epoch-serial==1u))valid=0;
+        if((epoch!=serial||entering)&&touched)pending=true;
+        serial=epoch;bypassed=bypass;
+        if(pending&&spareReady.load(std::memory_order_acquire)){
+            active.swap(standby);
+            touched=pending=false;
+            spareReady.store(false,std::memory_order_release);
+        }
+        // During reset storms, never play a previous transport position.
+        if(!bypass&&!pending)touched=true;
+        return !pending;
+    }
+
+    std::array<float,2> delay(float l,float r) noexcept {
+        if(dry.empty())return {l,r};
+        const auto out=valid==dry.size()?dry[cursor]:std::array<float,2>{};
+        if(valid<dry.size())++valid;
+        dry[cursor]={l,r};
+        if(++cursor==dry.size())cursor=0;
+        return out;
+    }
+};
+
 EasyRigProcessor::EasyRigProcessor()
  :AudioProcessor(BusesProperties().withInput("Guitar",juce::AudioChannelSet::stereo(),true)
                                    .withOutput("Output",juce::AudioChannelSet::stereo(),true)),
@@ -74,8 +129,8 @@ EasyRigProcessor::EasyRigProcessor()
 }
 EasyRigProcessor::~EasyRigProcessor(){signalThreadShouldExit();notify();stopThread(-1);if(offset&&offsetPreset()!=persistedOffset){preferenceFile.getParentDirectory().createDirectory();preferenceFile.replaceWithText(juce::String(offsetPreset()));}published.store(nullptr);owner.reset();retired.clear();}
 void EasyRigProcessor::requestBuild(){failed.store(false);loading.store(true);generation.fetch_add(1);notify();}
-void EasyRigProcessor::prepareToPlay(double sr,int){rate.store(sr);tuner.prepare(sr);muteGain=1;requestBuild();}
-void EasyRigProcessor::reset(){requestBuild();}
+void EasyRigProcessor::prepareToPlay(double sr,int){rate.store(sr);tuner.prepare(sr);muteGain=1;reset();requestBuild();}
+void EasyRigProcessor::reset(){resetEpoch.fetch_add(1,std::memory_order_release);}
 bool EasyRigProcessor::isBusesLayoutSupported(const BusesLayout& b)const{
     const auto in=b.getMainInputChannelSet(),out=b.getMainOutputChannelSet();
     return (in==juce::AudioChannelSet::mono()&&(out==in||out==juce::AudioChannelSet::stereo()))
@@ -133,16 +188,21 @@ void EasyRigProcessor::run(){
                 auto next=std::make_unique<rig::Engine>(np.toStdString(),ip.toStdString(),rate.load(),requestedSlim,requestedAttackDecay);
                 if(want!=generation.load()||requestedAttackDecay!=attackDecayEnabled()
                    ||(next->hasSlim && requestedSlim!=gateway[12]->load()))continue;
-                setLatencySamples(next->latency);
+                auto readySet=std::make_unique<EngineSet>(std::move(next),requestedSlim,requestedAttackDecay);
+                readySet->refill();
+                if(want!=generation.load() || requestedAttackDecay!=attackDecayEnabled()
+                   || (readySet->active->hasSlim && requestedSlim!=gateway[12]->load()))continue;
+                setLatencySamples(readySet->active->latency);
                 // All ownership and reclamation happens on this worker. The
                 // audio callback publishes only its non-owning hazard pointer.
                 std::lock_guard<std::mutex> commit(settingsMutex);
                 if(want!=generation.load() || np!=namPath || ip!=irPath)continue;
-                modelHasSlim.store(next->hasSlim);modelHasInputCalibration.store(next->hasInputCalibration);modelHasOutputCalibration.store(next->hasOutputCalibration);
-                auto old=std::move(owner);owner=std::move(next);
+                const auto& unit=*readySet->active;
+                modelHasSlim.store(unit.hasSlim);modelHasInputCalibration.store(unit.hasInputCalibration);modelHasOutputCalibration.store(unit.hasOutputCalibration);
+                auto old=std::move(owner);owner=std::move(readySet);
                 savedNam=np;savedIr=ip;
-                actualNam=juce::String::fromUTF8(owner->activeNAM.c_str());
-                actualIr=juce::String::fromUTF8(owner->activeIR.c_str());
+                actualNam=juce::String::fromUTF8(unit.activeNAM.c_str());
+                actualIr=juce::String::fromUTF8(unit.activeIR.c_str());
                 published.store(owner.get(),std::memory_order_seq_cst);
                 loadedGeneration.store(want);
                 loadedSlim.store(requestedSlim);
@@ -158,6 +218,18 @@ void EasyRigProcessor::run(){
                 failed.store(true);loading.store(false);built=want;
             }
         }
+        if(owner&&!owner->spareReady.load(std::memory_order_acquire)&&built==generation.load()){
+            if(owner->refillDelay) --owner->refillDelay;
+            else {
+                try{owner->refill();}
+                catch(const std::exception&){
+                    // Re-resolve defaults once. Back off if the source file was
+                    // removed, rather than reopening it on every 10 ms tick.
+                    owner->refillDelay=100;
+                    if(!failed.load())requestBuild();
+                }
+            }
+        }
         const auto inUse=hazard.load(std::memory_order_seq_cst);
         std::erase_if(retired,[&](const auto& p){return p.get()!=inUse;});
         tuner.analyse();wait(10);
@@ -165,9 +237,12 @@ void EasyRigProcessor::run(){
 }
 void EasyRigProcessor::render(juce::AudioBuffer<float>& b,bool bypass)noexcept{
     juce::ScopedNoDenormals denorm;
-    rig::Engine* engine;
-    do{engine=published.load(std::memory_order_seq_cst);hazard.store(engine,std::memory_order_seq_cst);}
-    while(engine!=published.load(std::memory_order_seq_cst));
+    EngineSet* engines;
+    do{engines=published.load(std::memory_order_seq_cst);hazard.store(engines,std::memory_order_seq_cst);}
+    while(engines!=published.load(std::memory_order_seq_cst));
+    const bool matched=engines&&std::abs(engines->active->sampleRate-rate.load())<.01;
+    const bool usable=matched&&engines->begin(resetEpoch.load(std::memory_order_acquire),bypass);
+    auto* engine=usable?engines->active.get():nullptr;
     const int ins=getTotalNumInputChannels(),outs=getTotalNumOutputChannels();
     const float amount=reverb->load(std::memory_order_relaxed);
     rig::Controls controls;
@@ -186,7 +261,6 @@ void EasyRigProcessor::render(juce::AudioBuffer<float>& b,bool bypass)noexcept{
         controls.attackDecay.*rig::attackDecayParameters[i].value=attackDecayDetail[i]->load(std::memory_order_relaxed);
     float inputPeak=0,outputPeak=0;
     const bool muted=mute->load(std::memory_order_relaxed)>.5f;
-    const bool usable=engine&&std::abs(engine->sampleRate-rate.load())<.01;
     if(usable&&(muted||bypass))engine->clearWhisperResponse();
     if(muted)controls.whisper=0;
     const float step=float(1./(.01*rate.load()));
@@ -196,15 +270,18 @@ void EasyRigProcessor::render(juce::AudioBuffer<float>& b,bool bypass)noexcept{
             float l=b.getSample(0,pos+i),r=ins>1?b.getSample(1,pos+i):l;
             if(!std::isfinite(l))l=0;if(!std::isfinite(r))r=0;
             mono[size_t(i)]=ins>1?.5f*l+.5f*r:l;tuner.push(mono[size_t(i)]);
+            const auto dry=matched?engines->delay(l,r):std::array<float,2>{l,r};
+            if(bypass){
+                b.setSample(0,pos+i,dry[0]);
+                if(outs>1)b.setSample(1,pos+i,dry[1]);
+            }
         }
         if(usable&&!bypass){engine->process(mono.data(),left.data(),right.data(),n,amount,controls);
             inputPeak=std::max(inputPeak,engine->inputPeak);outputPeak=std::max(outputPeak,engine->outputPeak);}
         for(int i=0;i<n;++i){
             const float target=muted?0.f:1.f;
             muteGain+=std::clamp(target-muteGain,-step,step);
-            if(bypass){
-                if(outs>ins)for(int c=ins;c<outs;++c)b.setSample(c,pos+i,b.getSample(0,pos+i));
-            }else{
+            if(!bypass){
                 b.setSample(0,pos+i,usable?left[size_t(i)]*muteGain:0);
                 if(outs>1)b.setSample(1,pos+i,usable?right[size_t(i)]*muteGain:0);
             }

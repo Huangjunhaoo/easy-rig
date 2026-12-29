@@ -61,15 +61,17 @@ private:
     std::atomic<bool> legacyRaw{false};
     juce::File preferenceFile;
     int persistedOffset=0;
-    std::atomic<rig::Engine*> published{nullptr},hazard{nullptr};
+    struct EngineSet;
+    std::atomic<EngineSet*> published{nullptr},hazard{nullptr};
+    std::atomic<unsigned> resetEpoch{0};
     std::atomic<double> rate{48000};
     std::atomic<unsigned> generation{0};
     std::atomic<unsigned> loadedGeneration{~0u};
     std::atomic<float> loadedSlim{-1};
     std::atomic<bool> loadedAttackDecay{false};
     std::atomic<bool> failed{false};
-    std::unique_ptr<rig::Engine> owner;
-    std::vector<std::unique_ptr<rig::Engine>> retired;
+    std::unique_ptr<EngineSet> owner;
+    std::vector<std::unique_ptr<EngineSet>> retired;
     mutable std::mutex settingsMutex;
     // The browser may show an in-flight selection. Never persist it before publication.
     juce::String actualNam,actualIr;

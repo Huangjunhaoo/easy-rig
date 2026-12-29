@@ -8,7 +8,7 @@
 #include "AssetLoader.h"
 
 namespace rig {
-Engine::Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim,bool enableAttackDecay):sampleRate(hostRate){
+Engine::Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim,bool enableAttackDecay,bool standby):sampleRate(hostRate){
     // AudioDSPTools initialises shared Lanczos lookup tables lazily. Serialise
     // model setup across instances, entirely outside the audio callback.
     static std::mutex setupMutex;std::lock_guard<std::mutex> setupGuard(setupMutex);
@@ -52,7 +52,9 @@ Engine::Engine(const std::string& namPath,const std::string& irPath,double hostR
     }
     spring.prepare(hostRate,3);fade=0;
     static std::atomic<std::uint64_t> noiseSeed{0x6a09e667f3bcULL};
-    const auto seed = noiseSeed.fetch_add(0x9e3779b97f4aULL,std::memory_order_relaxed);
+    // Preparing a standby must not advance the normal sequence of instance seeds.
+    static std::atomic<std::uint64_t> reserveSeed{0x428a2f98d728ULL};
+    const auto seed = (standby ? reserveSeed : noiseSeed).fetch_add(0x9e3779b97f4aULL,std::memory_order_relaxed);
     hiss.prepare(hostRate,seed);
     whispers.prepare(hostRate, seed ^ 0xbb67ae8584caULL);
     eq.prepare(hostRate,chunk);
