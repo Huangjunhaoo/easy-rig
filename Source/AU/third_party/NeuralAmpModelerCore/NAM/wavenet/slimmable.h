@@ -42,6 +42,9 @@ namespace slimmable_wavenet
 class SlimmableWavenet : public DSP, public SlimmableModel
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \param original_params Full-size LayerArrayParams from parse_config_json
   /// \param per_array_allowed_channels Per-array sorted allowed channel counts (empty = non-slimmable)
   /// \param in_channels WaveNet input channels

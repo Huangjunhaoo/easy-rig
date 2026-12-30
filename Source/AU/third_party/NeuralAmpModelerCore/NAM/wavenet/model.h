@@ -33,6 +33,9 @@ namespace wavenet
 class WaveNet : public DSP
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \brief Constructor
   /// \param in_channels Number of input channels
   /// \param layer_array_params Parameters for each layer array

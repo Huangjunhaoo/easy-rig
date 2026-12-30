@@ -58,6 +58,9 @@ template <int Channels>
 class A2FastModel : public DSP
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   static constexpr int kChannels = Channels;
   static constexpr int kBottleneck = Channels;
   static constexpr int kHeadIn = Channels;
@@ -95,6 +98,7 @@ private:
 
     // Conv1D input history ring buffer, column-major (Channels rows).
     std::vector<float> history;
+    std::vector<float> prepared_history;
     std::array<float, Channels> cached_prewarm_state{};
   #if NAM_A2_RING_MODE == 1
     // pow2 ring + tail mirror. Storage = (pow2_size + max_buffer_size) cols.
@@ -128,6 +132,7 @@ private:
 
   // Head ring buffer (Channels rows, col-major). Same ring layout as per-layer.
   std::vector<float> _head_history;
+  std::vector<float> _prepared_head_history;
   std::array<float, Channels> _cached_head_prewarm_state{};
   #if NAM_A2_RING_MODE == 1
   int _head_pow2_size = 0;
@@ -346,6 +351,44 @@ void A2FastModel<Channels>::SetMaxBufferSize(int maxBufferSize)
 // history constant in time. Keep one Channels-wide column from each layer and
 // the head so later prewarms can rebuild the complete histories directly.
 // -----------------------------------------------------------------------------
+// ECAmp: compact the last lookback columns into chronological order.
+// Each ring write refreshes the mirror before any read. This works both
+// with wrapped history and with the linear rewind implementation.
+template <int Channels>
+void A2FastModel<Channels>::capturePreparedState()
+{
+  const auto capture = [this](const auto& history, int pos, int keep, auto& saved) {
+    saved.resize(static_cast<size_t>(keep) * Channels);
+    for (int i = 0; i < keep; ++i)
+    {
+      int col = pos - keep + i;
+  #if NAM_A2_RING_MODE == 1
+      if (col < 0)
+        col += static_cast<int>(history.size() / Channels) - GetMaxBufferSize();
+  #endif
+      std::copy_n(history.data() + static_cast<size_t>(col) * Channels, Channels,
+                  saved.data() + static_cast<size_t>(i) * Channels);
+    }
+  };
+  for (auto& layer : _layers)
+    capture(layer.history, layer.write_pos, layer.max_lookback, layer.prepared_history);
+  capture(_head_history, _head_write_pos, kHeadKernelSize - 1, _prepared_head_history);
+}
+
+template <int Channels>
+void A2FastModel<Channels>::restorePreparedState() noexcept
+{
+  if (_prepared_head_history.empty())
+    return;
+  for (auto& layer : _layers)
+  {
+    std::copy(layer.prepared_history.begin(), layer.prepared_history.end(), layer.history.begin());
+    layer.write_pos = layer.max_lookback;
+  }
+  std::copy(_prepared_head_history.begin(), _prepared_head_history.end(), _head_history.begin());
+  _head_write_pos = kHeadKernelSize - 1;
+}
+
 template <int Channels>
 void A2FastModel<Channels>::prewarm(const NAM_SAMPLE* constantInput, NAM_SAMPLE* constantOutput)
 {

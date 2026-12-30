@@ -339,6 +339,8 @@ public:
   /// \return Receptive field size
   long get_receptive_field() const;
 
+  void capturePreparedState();
+  void restorePreparedState() noexcept;
   bool HasCachedPrewarmState() const;
   void PrewarmFromCache();
   void CacheStateAsPrewarmed();
@@ -384,6 +386,8 @@ public:
 
   const Eigen::MatrixXf& get_last_output() const { return _convs.back().GetOutput(); }
 
+  void capturePreparedState();
+  void restorePreparedState() noexcept;
   bool HasCachedPrewarmState() const;
   void PrewarmFromCache();
   void CacheStateAsPrewarmed();

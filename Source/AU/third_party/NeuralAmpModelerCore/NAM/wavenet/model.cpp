@@ -55,6 +55,53 @@ void nam::wavenet::detail::Head::SetMaxBufferSize(const int maxBufferSize)
     _convs[i].SetMaxBufferSize(maxBufferSize);
 }
 
+// ECAmp: condition, dilated layer stack, causal rechannel and optional head.
+void nam::wavenet::detail::Head::capturePreparedState()
+{
+  for (auto& conv : _convs)
+    conv.capturePreparedState();
+}
+
+void nam::wavenet::detail::Head::restorePreparedState() noexcept
+{
+  for (auto& conv : _convs)
+    conv.restorePreparedState();
+}
+
+void nam::wavenet::detail::LayerArray::capturePreparedState()
+{
+  for (auto& layer : _layers)
+    layer.get_conv().capturePreparedState();
+  _head_rechannel.capturePreparedState();
+}
+
+void nam::wavenet::detail::LayerArray::restorePreparedState() noexcept
+{
+  for (auto& layer : _layers)
+    layer.get_conv().restorePreparedState();
+  _head_rechannel.restorePreparedState();
+}
+
+void nam::wavenet::WaveNet::capturePreparedState()
+{
+  if (_condition_dsp)
+    _condition_dsp->capturePreparedState();
+  for (auto& array : _layer_arrays)
+    array.capturePreparedState();
+  if (_post_stack_head)
+    _post_stack_head->capturePreparedState();
+}
+
+void nam::wavenet::WaveNet::restorePreparedState() noexcept
+{
+  if (_condition_dsp)
+    _condition_dsp->restorePreparedState();
+  for (auto& array : _layer_arrays)
+    array.restorePreparedState();
+  if (_post_stack_head)
+    _post_stack_head->restorePreparedState();
+}
+
 bool nam::wavenet::detail::Head::HasCachedPrewarmState() const
 {
   return std::all_of(_convs.begin(), _convs.end(), [](const Conv1D& conv) { return conv.HasCachedPrewarmState(); });
