@@ -23,6 +23,9 @@ public:
         std::vector<double> zero(size_t(frames),0.);double* ptr[]={zero.data()};
         process(ptr,frames);
     }
+    void clearHistory() noexcept {
+        bass.ClearHistory(); middle.ClearHistory(); treble.ClearHistory();
+    }
     void set(double b,double m,double t){
         bass.SetParams({sr,150,.707,4*(b-5)});
         const double midDB=3*(m-5);

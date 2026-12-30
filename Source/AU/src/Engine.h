@@ -18,8 +18,9 @@ namespace rig {
 class Engine {
 public:
     static constexpr int chunk=256;
-    Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim=0,bool enableAttackDecay=false,bool standby=false);
+    Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim=0,bool enableAttackDecay=false);
     ~Engine();
+    void restorePreparedState() noexcept;
     void process(const float* mono,float* left,float* right,int n,float reverb,const Controls& controls=Controls{})noexcept;
     void clearWhisperResponse() noexcept { if (whispers.active()) whispers.clear(); }
     std::string activeNAM,activeIR;
@@ -46,5 +47,8 @@ private:
     double dcX[2]{},dcY[2]{};
     std::array<float,chunk> input{},amplified{},springMix{},cabLeft{},cabRight{};
     float fade=0;
+    // Wet frames since the previous rewind, saturated at the burst boundary.
+    int wetSinceReset=0, burstFrames=0;
+    bool rewound=false;
 };
 }
