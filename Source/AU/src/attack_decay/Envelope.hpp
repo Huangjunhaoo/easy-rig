@@ -94,6 +94,12 @@ class PerformanceEnvelope {
         for(int i=0;i<size;i++)ola[(pos+i)%size]+=re[i]*window[i]/(4*size);
     }
 public:
+    void clearHistory() noexcept {
+        ring.fill(0); ola.fill(0); bands.fill(Band{});
+        pos=0; untilFrame=hop; firstFrame=true;
+        sensitivityTarget=.5f; sensitivity=.5; activeFrames=0;
+        guitarPeak=fuzzy=sustainFloor=0; pulsePending=false;
+    }
     void setSensitivity(float position){sensitivityTarget=std::clamp(position,0.f,1.f);}
     void setColor(const PickColor *curve){color=curve;}
     static constexpr int latency=size;

@@ -16,6 +16,7 @@ private:
     const double releaseStep=-std::expm1(-1./(48000*.060));
 public:
     OutputPeakLimiter(){gainPlan.fill(1);}
+    void clearHistory() noexcept { samples.fill(0); gainPlan.fill(1); read=0; gain=1; }
     float run(float x){
         int write=(read+lookahead)%slots;
         samples[write]=x;
