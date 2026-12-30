@@ -8,7 +8,11 @@
 #include "AssetLoader.h"
 
 namespace rig {
-Engine::Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim,bool enableAttackDecay,bool standby):sampleRate(hostRate){
+namespace {
+constexpr std::uint64_t seedStep=0x9e3779b97f4aULL;
+std::atomic<std::uint64_t> resetSeed{0x428a2f98d728ULL};
+}
+Engine::Engine(const std::string& namPath,const std::string& irPath,double hostRate,float slim,bool enableAttackDecay):sampleRate(hostRate){
     // AudioDSPTools initialises shared Lanczos lookup tables lazily. Serialise
     // model setup across instances, entirely outside the audio callback.
     static std::mutex setupMutex;std::lock_guard<std::mutex> setupGuard(setupMutex);
@@ -30,6 +34,7 @@ Engine::Engine(const std::string& namPath,const std::string& irPath,double hostR
         if(amp->SupportsArbitrarySampleRate())modelRate=hostRate;
         const int maxFrames=std::max(chunk,int(std::ceil(chunk*modelRate/hostRate)));
         amp->SetPrewarmOnReset(true);amp->Reset(modelRate,maxFrames);
+        amp->capturePreparedState();
         if(std::abs(modelRate-hostRate)>.01){
             resampler=std::make_unique<dsp::ResamplingContainer<float,1,12>>(modelRate);
             resampler->Reset(hostRate,chunk);latency=resampler->GetLatency();
@@ -45,16 +50,16 @@ Engine::Engine(const std::string& namPath,const std::string& irPath,double hostR
         cabOutputs=cab->NumOutputChannels();cabRate=cab->GetExpectedSampleRate();if(cabRate<=0)cabRate=48000;
         if(cab->NumInputChannels()!=1||cabOutputs<1||cabOutputs>2)throw std::runtime_error("Choose a mono or stereo cabinet IR");
         cab->SetPrewarmOnReset(false);cab->Reset(hostRate,chunk);
+        cab->capturePreparedState();
     });
     if(enableAttackDecay){
         attackDecay=std::make_unique<pedal::HostChannel>(hostRate);
         latency+=pedal::HostChannel::latency(hostRate);
     }
     spring.prepare(hostRate,3);fade=0;
+    burstFrames=int(std::ceil(.100*hostRate));
     static std::atomic<std::uint64_t> noiseSeed{0x6a09e667f3bcULL};
-    // Preparing a standby must not advance the normal sequence of instance seeds.
-    static std::atomic<std::uint64_t> reserveSeed{0x428a2f98d728ULL};
-    const auto seed = (standby ? reserveSeed : noiseSeed).fetch_add(0x9e3779b97f4aULL,std::memory_order_relaxed);
+    const auto seed = noiseSeed.fetch_add(seedStep,std::memory_order_relaxed);
     hiss.prepare(hostRate,seed);
     whispers.prepare(hostRate, seed ^ 0xbb67ae8584caULL);
     eq.prepare(hostRate,chunk);
@@ -63,7 +68,41 @@ Engine::Engine(const std::string& namPath,const std::string& irPath,double hostR
     double* z[]={detector.data()};trigger.Process(z,1,chunk);gate.Process(z,1,chunk);
 }
 Engine::~Engine() = default;
+
+// The loader captured the fully warmed model once. The render thread owns
+// all mutable histories. Rewind in place, including convolution overlap,
+// without reopening assets, touching an FFT plan or waiting for a worker.
+void Engine::restorePreparedState() noexcept {
+    if(amp)amp->restorePreparedState();
+    if(cab)cab->restorePreparedState();
+    if(resampler)resampler->RestorePriming();
+    if(attackDecay)attackDecay->clearHistory();
+    spring.reset();
+    eq.clearHistory();
+    // An isolated reset must sound exactly like a newly prepared instance.
+    // Treat resets less than 100 ms apart as a burst. The gate's 10 ms
+    // detector, hold and 50 ms release extend beyond the 15 ms fade. Resetting
+    // the detector on every repeat can drive a live signal back below -120 dB.
+    // Keep only gain and detector continuity, never the previous audio.
+    if(!rewound || wetSinceReset>=burstFrames){
+        fade=0;
+        trigger.SetParams({.01,-80,.1,.005,.01,.05});
+        trigger.ClearHistory();
+    }
+    rewound=true;
+    wetSinceReset=0;
+    const auto seed=resetSeed.fetch_add(seedStep,std::memory_order_relaxed);
+    hiss=Noise{};
+    hiss.prepare(sampleRate,seed);
+    whispers.resetPlayback(seed ^ 0xbb67ae8584caULL);
+    whisperGain=1.;
+    gainsInitialised=false;
+    dcX[0]=dcX[1]=dcY[0]=dcY[1]=0.;
+    inputPeak=outputPeak=0;
+}
+
 void Engine::process(const float* mono,float* left,float* right,int n,float reverb,const Controls& p)noexcept{
+    if(wetSinceReset<burstFrames)wetSinceReset=std::min(burstFrames,wetSinceReset+n);
     spring.setReverb(reverb);inputPeak=outputPeak=0;
     hiss.setShape(p.noiseTone,p.noiseTexture,p.noiseAttack,p.noiseRelease);
     hiss.setAmount(p.noise);

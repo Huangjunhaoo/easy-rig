@@ -53,6 +53,13 @@ public:
         prepareResampler();
     }
 
+    void resetPlayback(std::uint64_t seed) noexcept {
+        randomSeed = seed != 0 ? seed : 0x6d697374ULL;
+        previousSlice = -1;
+        remainingSlices = 0;
+        clear();
+    }
+
     void clear() noexcept {
         resetDetector();
         clearVoices();

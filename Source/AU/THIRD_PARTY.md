@@ -1,6 +1,6 @@
 # 依赖和许可证
 
-ECAmp 0.2.31 · 2026-12-15
+ECAmp 0.2.33 · 2026-12-30
 
 | 组件 | 使用范围 / 许可 |
 |---|---|
@@ -12,7 +12,7 @@ ECAmp 0.2.31 · 2026-12-15
 | nlohmann/json | NAM Core 附带的 JSON 解析库，MIT，声明在其头文件中 |
 | AudioDSPTools | 指定提交 `0827c6c2fc0deced568536142ea86f189e0b98a1`，项目为 MIT；本版使用其 ResamplingContainer / LanczosResampler，文件还保留 iPlug2 / Cockos WDL / Surge 的许可与来源说明。Lanczos 文件说明 GPL-3.0-or-later，并附 MIT/BSD 使用许可的特别说明。完整保留全部文件声明。整体仍按 AGPLv3 发行。 |
 
-NAM Core v0.6.1 的 slimmable.cpp 和 slimmable.h 包含本项目修改，详见 NAM-LOCK.json。Eigen 和 AudioDSPTools 的被使用源码未做修改。本版另外编译 AudioDSPTools 的 NoiseGate.cpp、RecursiveLinearFilter.cpp 和 dsp.cpp；EQ 频率、Q 和增益映射由 NAM 插件 MIT 源码 ToneStack.cpp 移植至 src/GatewayControls.h，并保留来源声明。`src/Engine.h` 提供重采样头文件预期的 PI / DEFAULT_BLOCK_SIZE 常量，没有引入 Gateway 的品牌图形或拷贝其可执行插件。
+ECAmp 0.2.33 在原有 Slim 补丁基础上，为 NAM Core v0.6.1 添加了预热状态的保存和恢复，为 AudioDSPTools 的门限检测器、滤波器和重采样器添加了复位方法。修改文件见 NAM-LOCK.json 的 core_patches，路径相对于 third_party/NeuralAmpModelerCore。Eigen 源码未修改。本版另外编译 AudioDSPTools 的 NoiseGate.cpp、RecursiveLinearFilter.cpp 和 dsp.cpp；EQ 频率、Q 和增益映射由 NAM 插件 MIT 源码 ToneStack.cpp 移植至 src/GatewayControls.h，并保留来源声明。`src/Engine.h` 提供重采样头文件预期的 PI / DEFAULT_BLOCK_SIZE 常量，没有引入 Gateway 的品牌图形或拷贝其可执行插件。
 
 官方 NAM 插件仓库说明 Gateway 是作者提供的预编译 fork；不能据此把整个 Gateway 发行物一概视作本项目可重分发的 MIT 代码。本项目直接使用经核对的官方 NAM Core MIT 源码，另写 AU 和界面，不依赖 Gateway 安装来处理音频。
 

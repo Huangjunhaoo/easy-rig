@@ -32,6 +32,9 @@ enum class LinearImplementation
 class Linear : public Buffer
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \brief Constructor
   /// \param in_channels Number of input channels
   /// \param out_channels Number of output channels
@@ -95,6 +98,7 @@ private:
   LinearImplementation _requested_implementation;
   LinearImplementation _active_implementation;
   std::unique_ptr<LinearFFTState> _fft_state;
+  std::vector<std::vector<float>> _prepared_direct_history;
 
   // Equal-channel models share one kernel; unequal supported shapes use one per path.
   int _kernel_index(int path) const { return _impulse_response.size() == 1 ? 0 : path; }

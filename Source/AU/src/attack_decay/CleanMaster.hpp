@@ -8,6 +8,7 @@
 namespace pedal {
 class CleanMaster {
     Hybrid tone;
+    const Hybrid initialTone{}; // Built on the loader, never on the render stack.
     Compressor compressor;
     PerformanceEnvelope envelope;
     OutputPeakLimiter outputLimiter;
@@ -19,6 +20,11 @@ class CleanMaster {
 public:
     static constexpr int latency=PerformanceEnvelope::latency+OutputPeakLimiter::lookahead;
     static constexpr float captureReturnRatio=.14792577f;
+    void clearHistory() noexcept {
+        tone=initialTone; compressor=Compressor{};
+        envelope.clearHistory(); outputLimiter.clearHistory();
+        dryDelay.fill(0); pos=0; first=true;
+    }
     void process(const float* input,float* output,int count,const MasterSettings& p){
         if(first){blend=p.blend;vol=p.vol;first=false;}
         envelope.setSensitivity(p.sensitivity);

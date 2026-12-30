@@ -243,6 +243,30 @@ public:
 
   void Reset() { ClearBuffer(); }
 
+  // ECAmp addition. Capture the phase once after priming with silence.
+  void CapturePriming() noexcept
+  {
+    primedWrite = mWritePos;
+    primedIn = mPhaseInNumerator;
+    primedOut = mPhaseOutNumerator;
+  }
+
+  // First interpolator centre is at or after the origin. Clear the priming
+  // span and preceding filter taps in both halves of the mirrored ring.
+  // PushBlock overwrites later samples before they can be read.
+  void RestorePriming() noexcept
+  {
+    mWritePos = primedWrite;
+    mPhaseInNumerator = primedIn;
+    mPhaseOutNumerator = primedOut;
+    for (auto& buffer : mInputBuffer)
+      for (size_t base : {size_t(0), kBufferSize})
+      {
+        std::fill_n(buffer + base, primedWrite, T{});
+        std::fill_n(buffer + base + kBufferSize - A - 1, A + 1, T{});
+      }
+  }
+
   void ClearBuffer() { memset(mInputBuffer, 0, NCHANS * kBufferSize * 2 * sizeof(T)); }
 
 private:
@@ -386,6 +410,8 @@ private:
 
   T mInputBuffer[NCHANS][kBufferSize * 2];
   int mWritePos = 0;
+  int primedWrite = 0;
+  long primedIn = 0, primedOut = 0;
   const float mInputSampleRate;
   const float mOutputSampleRate;
   // Phase is treated as rational numbers to ensure floating point errors don't accumulate and we stay exactly on.

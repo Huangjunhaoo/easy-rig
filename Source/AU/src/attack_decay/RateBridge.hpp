@@ -28,6 +28,7 @@ public:
             for(auto& c:kernel[p])c=float(c/sum);
         }
     }
+    void clearHistory() noexcept { ring.fill(0); head=0; phase=0; }
     template<class Sink> void push(float x,Sink&& sink){
         ring[head]=x;
         while(phase<denominator){
@@ -45,7 +46,7 @@ class HostChannel {
     bool native;
     int hostChunk=64;
     std::array<float,256> fifo{};
-    int read=0, write=0;
+    int read=0, write=0, initialWrite=0;
     static int reserve(double rate){return int(std::ceil(rate/48000.))+2;}
 public:
     static int latency(double rate){
@@ -57,8 +58,13 @@ public:
             if(rate<8000 || rate>768000)throw std::runtime_error("Unsupported sample rate");
             toCore.prepare(rate,48000);fromCore.prepare(48000,rate);
             hostChunk=std::clamp(int(std::floor(63*rate/48000.)),1,64);
-            write=reserve(rate);
+            initialWrite=write=reserve(rate);
         }
+    }
+    void clearHistory() noexcept {
+        core.clearHistory();
+        toCore.clearHistory(); fromCore.clearHistory();
+        fifo.fill(0); read=0; write=initialWrite;
     }
     void process(float* data,int count,const MasterSettings& params){
         if(native){core.process(data,data,count,params);return;}

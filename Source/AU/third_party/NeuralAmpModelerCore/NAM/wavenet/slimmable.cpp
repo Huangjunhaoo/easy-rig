@@ -486,6 +486,18 @@ void SlimmableWavenet::_stage_rebuild_model(const std::vector<int>& target_chann
   _pending_store_release(std::move(pack));
 }
 
+void SlimmableWavenet::capturePreparedState()
+{
+  if (_active_model)
+    _active_model->capturePreparedState();
+}
+
+void SlimmableWavenet::restorePreparedState() noexcept
+{
+  if (_active_model)
+    _active_model->restorePreparedState();
+}
+
 void SlimmableWavenet::process(NAM_SAMPLE** input, NAM_SAMPLE** output, const int num_frames)
 {
   if (auto pack = _pending_exchange_take_acq_rel())

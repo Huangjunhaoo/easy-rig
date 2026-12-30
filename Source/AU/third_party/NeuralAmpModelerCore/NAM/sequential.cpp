@@ -150,6 +150,18 @@ bool SequentialModel::ConstantInputGivesConstantOutput() const
                      [](const auto& model) { return model->ConstantInputGivesConstantOutput(); });
 }
 
+void SequentialModel::capturePreparedState()
+{
+  for (auto& model : _models)
+    model->capturePreparedState();
+}
+
+void SequentialModel::restorePreparedState() noexcept
+{
+  for (auto& model : _models)
+    model->restorePreparedState();
+}
+
 void SequentialModel::prewarm(const NAM_SAMPLE* constantInput, NAM_SAMPLE* constantOutput)
 {
   if (!ConstantInputGivesConstantOutput())

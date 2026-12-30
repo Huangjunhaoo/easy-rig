@@ -29,6 +29,9 @@ struct Submodel
 class ContainerModel : public DSP, public SlimmableModel
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \brief Constructor
   /// \param submodels Vector of submodels sorted by max_value ascending
   /// \param expected_sample_rate Expected sample rate in Hz

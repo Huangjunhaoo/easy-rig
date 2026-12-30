@@ -37,6 +37,9 @@ public:
   /// Accepts an Eigen::Ref so that a hidden-state view from another cell binds without copying.
   void process_(const Eigen::Ref<const Eigen::VectorXf>& x);
 
+  void capturePreparedState();
+  void restorePreparedState() noexcept;
+
 private:
   // Parameters
   // xh -> ifgo
@@ -52,6 +55,7 @@ private:
 
   // Cell state
   Eigen::VectorXf _c;
+  Eigen::VectorXf _prepared_hidden, _prepared_cell;
 
   long _get_hidden_size() const { return this->_b.size() / 4; };
   long _get_input_size() const { return this->_xh.size() - this->_get_hidden_size(); };
@@ -64,6 +68,9 @@ private:
 class LSTM : public DSP
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \brief Constructor
   /// \param in_channels Number of input channels
   /// \param out_channels Number of output channels

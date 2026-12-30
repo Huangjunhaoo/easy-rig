@@ -25,49 +25,30 @@ auto makeAttackDecayParameter(const rig::AttackDecayParameter& spec) {
 }
 }
 
-// The loader constructs complete, prewarmed engines. The audio thread alone
-// owns the current engine and delay cursors. A release/acquire hand-off puts
-// the previous engine back on the loader for destruction and replenishment.
+// The loader publishes a complete, warmed engine. Its histories and the dry
+// delay belong exclusively to the render thread until the owner is retired.
 struct EasyRigProcessor::EngineSet {
-    std::unique_ptr<rig::Engine> active, standby;
-    std::atomic<bool> spareReady{false};
-    unsigned refillDelay=0; // loader only
-    const float slim;
-    const bool swell;
+    std::unique_ptr<rig::Engine> active;
     std::vector<std::array<float,2>> dry;
     size_t cursor=0, valid=0;
     unsigned serial=0;
-    bool touched=false, pending=false, bypassed=false;
+    bool touched=false, bypassed=false;
 
-    EngineSet(std::unique_ptr<rig::Engine> initial,float size,bool pedal)
-        :active(std::move(initial)),slim(size),swell(pedal),dry(size_t(active->latency)) {}
+    explicit EngineSet(std::unique_ptr<rig::Engine> initial)
+        :active(std::move(initial)),dry(size_t(active->latency)) {}
 
-    // Loader only. Use exactly the resolved assets of this instance.
-    void refill(){
-        if(spareReady.load(std::memory_order_acquire))return;
-        standby.reset();
-        auto clean=std::make_unique<rig::Engine>(active->activeNAM,active->activeIR,
-                                                 active->sampleRate,slim,swell,true);
-        if(clean->latency!=active->latency)throw std::runtime_error("Asset changed");
-        standby=std::move(clean);
-        spareReady.store(true,std::memory_order_release);
-    }
-
-    bool begin(unsigned epoch,bool bypass) noexcept {
+    void begin(unsigned epoch,bool bypass) noexcept {
         const bool entering=bypass&&!bypassed;
-        // The AU wrapper also sends a reset on entering bypass. Keep the
-        // already-primed dry line only for this transition, never for a seek.
+        // The AU wrapper also sends a reset on entering bypass. Keep its
+        // primed dry delay for this one transition, never for a seek.
         if(epoch!=serial && !(entering && epoch-serial==1u))valid=0;
-        if((epoch!=serial||entering)&&touched)pending=true;
-        serial=epoch;bypassed=bypass;
-        if(pending&&spareReady.load(std::memory_order_acquire)){
-            active.swap(standby);
-            touched=pending=false;
-            spareReady.store(false,std::memory_order_release);
+        if((epoch!=serial||entering)&&touched){
+            active->restorePreparedState();
+            touched=false;
         }
-        // During reset storms, never play a previous transport position.
-        if(!bypass&&!pending)touched=true;
-        return !pending;
+        serial=epoch;
+        bypassed=bypass;
+        if(!bypass)touched=true;
     }
 
     std::array<float,2> delay(float l,float r) noexcept {
@@ -188,8 +169,7 @@ void EasyRigProcessor::run(){
                 auto next=std::make_unique<rig::Engine>(np.toStdString(),ip.toStdString(),rate.load(),requestedSlim,requestedAttackDecay);
                 if(want!=generation.load()||requestedAttackDecay!=attackDecayEnabled()
                    ||(next->hasSlim && requestedSlim!=gateway[12]->load()))continue;
-                auto readySet=std::make_unique<EngineSet>(std::move(next),requestedSlim,requestedAttackDecay);
-                readySet->refill();
+                auto readySet=std::make_unique<EngineSet>(std::move(next));
                 if(want!=generation.load() || requestedAttackDecay!=attackDecayEnabled()
                    || (readySet->active->hasSlim && requestedSlim!=gateway[12]->load()))continue;
                 setLatencySamples(readySet->active->latency);
@@ -218,18 +198,6 @@ void EasyRigProcessor::run(){
                 failed.store(true);loading.store(false);built=want;
             }
         }
-        if(owner&&!owner->spareReady.load(std::memory_order_acquire)&&built==generation.load()){
-            if(owner->refillDelay) --owner->refillDelay;
-            else {
-                try{owner->refill();}
-                catch(const std::exception&){
-                    // Re-resolve defaults once. Back off if the source file was
-                    // removed, rather than reopening it on every 10 ms tick.
-                    owner->refillDelay=100;
-                    if(!failed.load())requestBuild();
-                }
-            }
-        }
         const auto inUse=hazard.load(std::memory_order_seq_cst);
         std::erase_if(retired,[&](const auto& p){return p.get()!=inUse;});
         tuner.analyse();wait(10);
@@ -241,7 +209,8 @@ void EasyRigProcessor::render(juce::AudioBuffer<float>& b,bool bypass)noexcept{
     do{engines=published.load(std::memory_order_seq_cst);hazard.store(engines,std::memory_order_seq_cst);}
     while(engines!=published.load(std::memory_order_seq_cst));
     const bool matched=engines&&std::abs(engines->active->sampleRate-rate.load())<.01;
-    const bool usable=matched&&engines->begin(resetEpoch.load(std::memory_order_acquire),bypass);
+    if(matched)engines->begin(resetEpoch.load(std::memory_order_acquire),bypass);
+    const bool usable=matched;
     auto* engine=usable?engines->active.get():nullptr;
     const int ins=getTotalNumInputChannels(),outs=getTotalNumOutputChannels();
     const float amount=reverb->load(std::memory_order_relaxed);

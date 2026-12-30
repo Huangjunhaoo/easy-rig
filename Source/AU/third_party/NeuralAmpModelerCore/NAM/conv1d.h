@@ -128,6 +128,8 @@ public:
 
   /// \brief Cache the most recently written input sample as the steady prewarm state
   void CacheStateAsPrewarmed();
+  void capturePreparedState() { _input_buffer.capturePreparedState(); }
+  void restorePreparedState() noexcept { _input_buffer.restorePreparedState(); }
 
 protected:
   // conv[kernel](cout, cin) - used for non-depthwise convolutions

@@ -28,6 +28,37 @@ nam::lstm::LSTMCell::LSTMCell(const int input_size, const int hidden_size, std::
     this->_c[i] = *(weights++);
 }
 
+// ECAmp: the input portion of _xh and all four gates are overwritten
+// before use. Preserve only the two recurrent vectors, including any
+// nonzero state reached at the end of the actual warm-up pass.
+void nam::lstm::LSTMCell::capturePreparedState()
+{
+  _prepared_hidden = get_hidden_state();
+  _prepared_cell = _c;
+}
+
+void nam::lstm::LSTMCell::restorePreparedState() noexcept
+{
+  const auto n = _prepared_cell.size();
+  if (n > 0)
+  {
+    std::copy_n(_prepared_hidden.data(), n, _xh.data() + _get_input_size());
+    std::copy_n(_prepared_cell.data(), n, _c.data());
+  }
+}
+
+void nam::lstm::LSTM::capturePreparedState()
+{
+  for (auto& layer : _layers)
+    layer.capturePreparedState();
+}
+
+void nam::lstm::LSTM::restorePreparedState() noexcept
+{
+  for (auto& layer : _layers)
+    layer.restorePreparedState();
+}
+
 void nam::lstm::LSTMCell::process_(const Eigen::Ref<const Eigen::VectorXf>& x)
 {
   const long hidden_size = this->_get_hidden_size();
