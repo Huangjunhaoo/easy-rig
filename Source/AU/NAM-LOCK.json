@@ -12,10 +12,32 @@
     "NAM_ENABLE_A2_FAST"
   ],
   "core_patches": [
+    "Dependencies/AudioDSPTools/dsp/NoiseGate.h",
+    "Dependencies/AudioDSPTools/dsp/RecursiveLinearFilter.h",
+    "Dependencies/AudioDSPTools/dsp/ResamplingContainer/Dependencies/LanczosResampler.h",
+    "Dependencies/AudioDSPTools/dsp/ResamplingContainer/ResamplingContainer.h",
+    "NAM/container.cpp",
+    "NAM/container.h",
+    "NAM/conv1d.h",
+    "NAM/convnet.cpp",
+    "NAM/convnet.h",
+    "NAM/dsp.h",
+    "NAM/linear.cpp",
+    "NAM/linear.h",
+    "NAM/lstm.cpp",
+    "NAM/lstm.h",
+    "NAM/ring_buffer.cpp",
+    "NAM/ring_buffer.h",
+    "NAM/sequential.cpp",
+    "NAM/sequential.h",
+    "NAM/wavenet/a2_fast.cpp",
+    "NAM/wavenet/detail.h",
+    "NAM/wavenet/model.cpp",
+    "NAM/wavenet/model.h",
     "NAM/wavenet/slimmable.cpp",
     "NAM/wavenet/slimmable.h"
   ],
   "production_src_changed": true,
   "installed": false,
-  "ecamp_version": "0.2.32"
+  "ecamp_version": "0.2.33"
 }
