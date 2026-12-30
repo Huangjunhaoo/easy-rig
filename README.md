@@ -1,14 +1,16 @@
-# ECRig 0.1.5 + ECAmp 0.2.32
+# ECRig 0.1.5 + ECAmp 0.2.33
 
-[下载 Mac 安装包](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.32/ECRig-0.1.5-ECAmp-0.2.32-macOS-arm64.zip) · [SHA-256](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.32/ECRig-0.1.5-ECAmp-0.2.32-macOS-arm64.zip.sha256) · [发布说明](https://github.com/Huangjunhaoo/easy-rig/releases/tag/v0.2.32)
+[下载 Mac 安装包](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.33/ECRig-0.1.5-ECAmp-0.2.33-macOS-arm64.zip) · [SHA-256](https://github.com/Huangjunhaoo/easy-rig/releases/download/v0.2.33/ECRig-0.1.5-ECAmp-0.2.33-macOS-arm64.zip.sha256) · [发布说明](https://github.com/Huangjunhaoo/easy-rig/releases/tag/v0.2.33)
 
 Apple Silicon · macOS 15.6 或更新 · AUv2 · NAM Core 0.6.1
 
-## 0.2.32 更新
+## 0.2.33 更新
 
-宿主重置时清除前一段演奏的尾音。从 AU 旁通切回效果时，旧声音不会重新出现。旁通干声按 AU 报告的延迟对齐，保留左右声道。启用 Swell 或音箱模型需要重采样时也会补偿。调音器、界面、参数、预设格式和 ECRig 0.1.5 保持原样。
+修复了 Live 连续快速开关 ECAmp 时偶发的短暂静音。宿主要求重置时，插件直接恢复已预热的模型和滤波器状态，清空卷积、混响等历史。处理新输入无需等待后台重建。
 
-插件在后台多准备一套可立即切换的音频引擎，内存占用和初次加载时间会增加。若宿主连续快速重置，备用引擎尚未补齐时效果输出会短暂静音，旁通仍可放行干声。
+单次重置沿用原有的 15 毫秒淡入。连续重置之间的效果处理时间小于 100 毫秒时，淡入和噪声门检测继续推进，避免电平反复降到接近静音。原有 Swell、重采样延迟和旁通干声补偿保持不变。音色算法、参数、界面、预设格式和 ECRig 0.1.5 均未更改。
+
+[查看 Live 实录对比和验证范围](Validation.md)
 
 ## 安装
 

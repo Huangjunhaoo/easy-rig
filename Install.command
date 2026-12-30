@@ -30,7 +30,7 @@ for item in "$au" "$legacy" "/Library/Audio/Plug-Ins/Components/ECAmp.component"
   plist="$item/Contents/Info.plist"
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == audio.chickenchukka.easyrig ]] || die "同名插件标识不符，已中止。"
   version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
-  is-at-least "$version" 0.2.32 || die "已安装更新版本 $version，保留原件。"
+  is-at-least "$version" 0.2.33 || die "已安装更新版本 $version，保留原件。"
 done
 for item in "$device" "$preset"; do
   [[ ! -e "$item" || -f "$item" ]] || die "目标不是文件，请手动核对 $item"
@@ -114,6 +114,6 @@ diff -qr ECAmp.component "$au"
 cmp ECRig.amxd "$device"
 cmp "${preset:t}" "$preset"
 finished=1
-print -- "ECAmp 0.2.32 已安装。重开 Live，启用并重新扫描 Audio Units v2。"
+print -- "ECAmp 0.2.33 已安装。重开 Live，启用并重新扫描 Audio Units v2。"
 print -- "调音器设备 $device"
 print -- "已启用默认音色自动查找。未找到可用的本地素材时会使用内置音色。"
