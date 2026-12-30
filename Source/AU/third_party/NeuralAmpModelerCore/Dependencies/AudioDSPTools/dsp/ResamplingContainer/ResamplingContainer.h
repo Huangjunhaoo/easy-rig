@@ -155,6 +155,9 @@ public:
       // func(mEncapsulatedInputPointers.GetList(), mEncapsulatedOutputPointers.GetList(), (int)populated);
       FallbackFunc(mEncapsulatedInputPointers.GetList(), mEncapsulatedOutputPointers.GetList(), (int)populated);
       mResampler2->PushBlock(mEncapsulatedOutputPointers.GetList(), populated);
+      // ECAmp addition: retain the exact clock phase of the initial silence.
+      mResampler1->CapturePriming();
+      mResampler2->CapturePriming();
       // Now we're ready for the first "real" buffer.
     }
   }
@@ -205,6 +208,13 @@ public:
     // Get ready for the next block:
     mResampler1->RenormalizePhases();
     mResampler2->RenormalizePhases();
+  }
+
+  // ECAmp addition. The next block overwrites all scratch samples it consumes.
+  void RestorePriming() noexcept
+  {
+    mResampler1->RestorePriming();
+    mResampler2->RestorePriming();
   }
 
   int GetLatency() const { return mLatency; }
