@@ -202,6 +202,21 @@ nam::convnet::ConvNet::ConvNet(const int in_channels, const int out_channels, co
     mPrewarmSamples += dilations[i];
 }
 
+void nam::convnet::ConvNet::capturePreparedState()
+{
+  for (auto& block : _blocks)
+    block.conv.capturePreparedState();
+}
+
+void nam::convnet::ConvNet::restorePreparedState() noexcept
+{
+  // The parent Buffer only stages the current input and head output.
+  // All history for this architecture belongs to the convolutions.
+  _reset_input_buffer();
+  for (auto& block : _blocks)
+    block.conv.restorePreparedState();
+}
+
 void nam::convnet::ConvNet::prewarm(const NAM_SAMPLE* constantInput, NAM_SAMPLE* constantOutput)
 {
   if (GetMaxBufferSize() == 0)

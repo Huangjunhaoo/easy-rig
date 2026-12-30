@@ -58,6 +58,9 @@ public:
   /// \brief Fill the buffer with a constant sample and restore its initial write position
   void FillWithSample(const Eigen::Ref<const Eigen::VectorXf>& sample);
 
+  void capturePreparedState();
+  void restorePreparedState() noexcept;
+
 private:
   // Wrap buffer when approaching end (called automatically if needed)
   void Rewind();
@@ -69,6 +72,7 @@ private:
   long GetWritePos() const { return _write_pos; }
 
   Eigen::MatrixXf _storage; // channels x storage_size
+  Eigen::MatrixXf _prepared_history; // Only live lookback columns.
   long _write_pos = 0; // Current write position
   long _max_lookback = 0; // Maximum lookback needed when rewinding
   int _max_buffer_size = 0; // Maximum buffer size passed to Reset()

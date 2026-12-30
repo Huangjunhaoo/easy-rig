@@ -80,6 +80,14 @@ public:
   /// \brief Virtual destructor
   virtual ~DSP() = default;
 
+  // ECAmp extension. Capture once on the loader after the complete graph
+  // has been configured, Reset and (optionally) prewarmed. Recapture after
+  // changing the model, sample rate or maximum block size. No concurrent
+  // configuration of a captured graph is permitted. A bare DSP is stateless.
+  virtual void capturePreparedState() {}
+  virtual void restorePreparedState() noexcept {}
+
+
   /// \brief Prewarm the model with silence to settle initial conditions
   ///
   /// This can be somewhat expensive, so should not be called during real-time audio processing.

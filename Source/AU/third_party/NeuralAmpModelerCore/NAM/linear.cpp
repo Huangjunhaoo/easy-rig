@@ -78,12 +78,8 @@ struct nam::LinearFFTState
 {
   using Complex = std::complex<float>;
 
-  struct TierChannelState
+  struct ChannelProgress
   {
-    std::vector<float> input_time;
-    std::vector<std::vector<Complex>> input_spectra;
-    std::vector<Complex> accumulator;
-    std::vector<float> ifft_time;
     int input_pos = 0;
     int spectrum_write_index = 0;
     int job_spectrum_write_index = 0;
@@ -91,6 +87,64 @@ struct nam::LinearFFTState
     int job_ticks_remaining = 0;
     long long job_block_start = 0;
     bool job_active = false;
+  };
+
+  struct TierChannelState : ChannelProgress
+  {
+    std::vector<float> input_time;
+    std::vector<std::vector<Complex>> input_spectra;
+    std::vector<Complex> accumulator;
+    std::vector<float> ifft_time;
+
+    // ECAmp: immutable prepared state plus a count of overwritten slots.
+    // No kernel or FFT plans are duplicated. Ordinary zero-input cabinets
+    // need no storage for the contents of their silent partition histories.
+    ChannelProgress prepared;
+    std::vector<float> prepared_input;
+    std::vector<std::vector<Complex>> prepared_spectra;
+    std::vector<Complex> prepared_accumulator;
+    size_t overwritten = 0;
+
+    void capture()
+    {
+      prepared = *this;
+      prepared_input.assign(input_time.begin(), input_time.begin() + input_pos);
+      if (job_active)
+        prepared_accumulator = accumulator;
+      prepared_spectra.resize(input_spectra.size());
+      for (size_t i = 0; i < input_spectra.size(); ++i)
+      {
+        const auto& spectrum = input_spectra[i];
+        if (std::any_of(spectrum.begin(), spectrum.end(), [](Complex z) { return z != Complex{}; }))
+          prepared_spectra[i] = spectrum;
+        else
+          prepared_spectra[i].clear();
+      }
+      overwritten = 0;
+    }
+
+    void restore() noexcept
+    {
+      static_cast<ChannelProgress&>(*this) = prepared;
+      std::copy(prepared_input.begin(), prepared_input.end(), input_time.begin());
+      if (job_active)
+        std::copy(prepared_accumulator.begin(), prepared_accumulator.end(), accumulator.begin());
+      // Only overwritten slots can be dirty. A burst of resets shorter
+      // than one FFT partition therefore does no spectral copies at all.
+      size_t index = static_cast<size_t>(spectrum_write_index);
+      for (size_t n = 0; n < overwritten; ++n)
+      {
+        auto& dest = input_spectra[index];
+        const auto& source = prepared_spectra[index];
+        if (source.empty())
+          std::fill(dest.begin(), dest.end(), Complex{});
+        else
+          std::copy(source.begin(), source.end(), dest.begin());
+        if (++index == input_spectra.size())
+          index = 0;
+      }
+      overwritten = 0;
+    }
   };
 
   struct Tier
@@ -110,11 +164,13 @@ struct nam::LinearFFTState
   struct OutputChannelState
   {
     std::vector<float> output_ring;
+    std::vector<float> prepared_output;
   };
 
   int direct_taps = 0;
   int output_ring_size = 0;
   long long sample_index = 0;
+  long long prepared_sample_index = 0;
   std::vector<Tier> tiers;
   std::vector<OutputChannelState> output_channels;
 };
@@ -149,6 +205,52 @@ nam::Linear::Linear(const int in_channels, const int out_channels, const int rec
 }
 
 nam::Linear::~Linear() = default;
+
+void nam::Linear::capturePreparedState()
+{
+  // Only the direct prefix reads Buffer history. FFT tails have their own
+  // phase, accumulation jobs and overlap rings. Nested Linear stages may
+  // have nonzero input and even partially completed jobs after prewarm.
+  const auto keep = std::max(0, (_fft_state ? _fft_state->direct_taps : _receptive_field) - 1);
+  _prepared_direct_history.resize(_input_buffers.size());
+  for (size_t i = 0; i < _input_buffers.size(); ++i)
+  {
+    const auto end = _input_buffers[i].begin() + _input_buffer_offset;
+    _prepared_direct_history[i].assign(end - keep, end);
+  }
+  if (_fft_state)
+  {
+    auto& state = *_fft_state;
+    state.prepared_sample_index = state.sample_index;
+    for (auto& out : state.output_channels)
+      out.prepared_output = out.output_ring;
+    for (auto& tier : state.tiers)
+      for (auto& channel : tier.channels)
+        channel.capture();
+  }
+}
+
+void nam::Linear::restorePreparedState() noexcept
+{
+  if (_prepared_direct_history.empty())
+    return;
+  _reset_input_buffer();
+  for (size_t i = 0; i < _input_buffers.size(); ++i)
+  {
+    const auto& saved = _prepared_direct_history[i];
+    std::copy(saved.begin(), saved.end(), _input_buffers[i].begin() + (_input_buffer_offset - saved.size()));
+  }
+  if (_fft_state)
+  {
+    auto& state = *_fft_state;
+    state.sample_index = state.prepared_sample_index;
+    for (auto& out : state.output_channels)
+      std::copy(out.prepared_output.begin(), out.prepared_output.end(), out.output_ring.begin());
+    for (auto& tier : state.tiers)
+      for (auto& channel : tier.channels)
+        channel.restore();
+  }
+}
 
 void nam::Linear::prewarm(const NAM_SAMPLE* constantInput, NAM_SAMPLE* constantOutput)
 {
@@ -274,6 +376,7 @@ void nam::Linear::Reset(const double sampleRate, const int maxBufferSize)
 
 void nam::Linear::SetMaxBufferSize(const int maxBufferSize)
 {
+  _prepared_direct_history.clear();
   const long long input_buffer_size = this->_receptive_field + 32LL * maxBufferSize;
   if (maxBufferSize < 0 || input_buffer_size > std::numeric_limits<int>::max())
     throw std::length_error("Linear input buffer is too large");
@@ -539,6 +642,8 @@ void nam::Linear::_start_fft_block(const int tier_index, const int channel_index
   auto& channel = tier.channels[channel_index];
   assert(!channel.job_active);
 
+  if (channel.overwritten < channel.prepared_spectra.size())
+    ++channel.overwritten;
   channel.job_spectrum_write_index = channel.spectrum_write_index;
   auto& current_spectrum = channel.input_spectra[channel.job_spectrum_write_index];
   tier.fft.fwd(current_spectrum.data(), channel.input_time.data(), tier.fft_size);

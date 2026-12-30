@@ -55,6 +55,17 @@ void ContainerModel::process(NAM_SAMPLE** input, NAM_SAMPLE** output, const int 
   _submodels[active_index].model->process(input, output, num_frames);
 }
 
+// Only the selected submodel is prepared by Reset().
+void ContainerModel::capturePreparedState()
+{
+  _submodels[_active_index.load(std::memory_order_acquire)].model->capturePreparedState();
+}
+
+void ContainerModel::restorePreparedState() noexcept
+{
+  _submodels[_active_index.load(std::memory_order_acquire)].model->restorePreparedState();
+}
+
 void ContainerModel::prewarm()
 {
   const size_t active_index = _active_index.load(std::memory_order_acquire);

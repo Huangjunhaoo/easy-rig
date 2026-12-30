@@ -19,6 +19,9 @@ namespace sequential
 class SequentialModel : public DSP
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \param models Child DSP models in processing order
   /// \param expected_sample_rate Expected sample rate in Hz, or -1.0 to derive from children
   SequentialModel(std::vector<std::unique_ptr<DSP>> models, double expected_sample_rate);

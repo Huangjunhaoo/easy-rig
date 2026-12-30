@@ -124,6 +124,9 @@ private:
 class ConvNet : public Buffer
 {
 public:
+  void capturePreparedState() override;
+  void restorePreparedState() noexcept override;
+
   /// \brief Constructor
   /// \param in_channels Number of input channels
   /// \param out_channels Number of output channels

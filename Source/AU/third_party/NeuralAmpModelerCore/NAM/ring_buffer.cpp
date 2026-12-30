@@ -1,4 +1,5 @@
 #include "ring_buffer.h"
+#include <algorithm>
 #include <cassert>
 
 namespace nam
@@ -66,6 +67,23 @@ void RingBuffer::CacheLastWrittenSample(Eigen::VectorXf& destination) const
   assert(_write_pos > 0);
   assert(destination.size() == _storage.rows());
   destination = _storage.col(_write_pos - 1);
+}
+
+// ECAmp: preserve the actual convolution history. A conditioner may
+// be recurrent, so repeating a single cached sample is insufficient.
+void RingBuffer::capturePreparedState()
+{
+  _prepared_history = _storage.middleCols(_write_pos - _max_lookback, _max_lookback);
+}
+
+void RingBuffer::restorePreparedState() noexcept
+{
+  if (_prepared_history.rows() == _storage.rows() && _prepared_history.cols() == _max_lookback)
+  {
+    if (_max_lookback > 0)
+      std::copy_n(_prepared_history.data(), _prepared_history.size(), _storage.data());
+    _write_pos = _max_lookback;
+  }
 }
 
 void RingBuffer::FillWithSample(const Eigen::Ref<const Eigen::VectorXf>& sample)
