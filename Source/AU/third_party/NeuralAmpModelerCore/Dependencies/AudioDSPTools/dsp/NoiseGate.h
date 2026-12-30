@@ -88,6 +88,17 @@ class Trigger : public DSP
 {
 public:
   Trigger();
+  // ECAmp: restore the detector with the preparation parameters already set.
+  void ClearHistory() noexcept
+  {
+    for (size_t i = 0; i < mState.size(); ++i)
+    {
+      mState[i] = State::MOVING;
+      mLevel[i] = MINIMUM_LOUDNESS_POWER;
+      mLastGainReductionDB[i] = _GetMaxGainReduction();
+      mTimeHeld[i] = 0.0;
+    }
+  }
 
   DSP_SAMPLE** Process(DSP_SAMPLE** inputs, const size_t numChannels, const size_t numFrames) override;
   std::vector<std::vector<DSP_SAMPLE>> GetGainReduction() const { return this->mGainReductionDB; };

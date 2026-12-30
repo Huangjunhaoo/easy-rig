@@ -22,6 +22,14 @@ class Base : public dsp::DSP
 {
 public:
   Base(const size_t inputDegree, const size_t outputDegree);
+  // ECAmp: clear only allocated filter histories.
+  void ClearHistory() noexcept
+  {
+    for (auto& row : mInputHistory) for (auto& sample : row) sample = 0;
+    for (auto& row : mOutputHistory) for (auto& sample : row) sample = 0;
+    mInputStart = _GetInputDegree();
+    mOutputStart = _GetOutputDegree();
+  }
   DSP_SAMPLE** Process(DSP_SAMPLE** inputs, const size_t numChannels, const size_t numFrames) override;
 
 protected:
